@@ -1,0 +1,31 @@
+name: DIYPets PR 124 entry validation
+on:
+  push:
+    branches: [validate/diypets-pr-124]
+permissions:
+  contents: read
+jobs:
+  entry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact upstream diff and listing
+        run: |
+          git fetch --no-tags https://github.com/JustInCache/awesome-mcp-collection.git 6dca01687cb02c58673346d36f2d09a33672dfca
+          git diff --check FETCH_HEAD -- README.md
+          python3 - <<'PY'
+          import subprocess, pathlib, re
+          before = subprocess.check_output(['git','show','FETCH_HEAD:README.md']).decode()
+          after = pathlib.Path('README.md').read_text()
+          rows = [line for line in after.splitlines() if 'github.com/smresponsibilities/diypets' in line]
+          assert len(rows) == 1, rows
+          row = rows[0]
+          cells = [s.strip() for s in row.strip('|').split('|')]
+          assert len(cells) == 5, cells
+          assert cells[0] == '**DIYPets**'
+          assert cells[1] == '[smresponsibilities/diypets](https://github.com/smresponsibilities/diypets)'
+          assert cells[3] == 'Rust'
+          assert 50 <= len(cells[4]) <= 100
+          assert after.replace(row + '\n', '', 1) == before
+          print('Exactly one new row; correct link, language, field count, description length:', len(cells[4]))
+          PY
